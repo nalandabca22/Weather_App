@@ -1,65 +1,87 @@
-import Sun_mist from "../assets/sun_mist.png";
-import Wind from "../assets/wind.png";
-import Humidity from "../assets/humidity.png";
-import Visibility from "../assets/visibility.png";
-import Speedometer from "../assets/speedometer.png";
+import Navbar from "./Navbar";
+import Main from "./Main";
 
-const weather = () => {
+import { useEffect, useState } from "react";
+import Footer from "./Footer";
+
+const Weather = () => {
+    const apiKey = import.meta.env.VITE_API_KEY;
+
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    const [weather, setWeather] = useState(null);
+    const [city, setCity] = useState("");
+    const [searchCity, setSearchCity] = useState("patna");
+
+    useEffect(() => {
+        if (searchCity) {
+            fetchWeather();
+        }
+    }, [searchCity]);
+    
+    async function fetchWeather() {
+        try {
+            setLoading(true)
+            setError("");
+
+            const res = await fetch(
+                `https://api.openweathermap.org/data/2.5/weather?q=${searchCity}&appid=${apiKey}`
+            );
+
+            if (!res.ok) {
+                throw new Error("City not found");
+            }
+            const data = await res.json();
+            setWeather(data);
+
+        } catch (error) {
+            setError("City not found")
+            setWeather(null)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    function handleSearch() {
+        if (city.trim() === "") return
+        setSearchCity(city);
+        setCity("");
+    }
+
     return (
-        <div className='flex flex-col justify-between h-11/12 w-3/10 bg-linear-to-b from-blue-500 via-cyan-400 to-green-200 p-8 rounded-3xl'>
-            <div className='navbar flex justify-between'>
-                <input
-                    className=' py-1 px-2 text-2xl bg-blue-400 rounded-lg border-2 outline-none'
-                    type="text"
-                    placeholder='Enter city name'
-                />
-                <button className='rounded-lg border-2 hover:bg-cyan-600 y-1 px-2 text-xl active:scale-95'>Search</button>
-            </div>
-            <div className="main flex flex-col items-center">
-                <div className="w-8/10">
-                    <img src={Sun_mist} alt="Sun_mist" />
-                </div>
-                <div className="temperature">
-                    <div className="text-center text-3xl font-bold">20.8°C</div>
-                    <div className="text-center text-2xl">Bihar Sharif</div>
-                </div>
-            </div>
-            <div className="footer flex flex-col gap-2">
-                <div className="flex justify-between">
-                    <div className="w-5/11 text-center flex gap-2 px-2 py-3 bg-cyan-200 opacity-90 rounded-2xl">
-                        <img className="h-12" src={Humidity} alt="" />
-                        <div>
-                            <div>36%</div>
-                            <div>Humidity</div>
-                        </div>
-                    </div>
-                    <div className="w-5/11 text-center flex gap-2 px-2 py-3 bg-cyan-200 opacity-90 rounded-2xl">
-                        <img className="h-12" src={Wind} alt="" />
-                        <div>
-                            <div>2.84 km/h</div>
-                            <div>Wind Speed</div>
-                        </div>
-                    </div>
-                </div>
-                <div className="flex justify-between">
-                    <div className="w-5/11 text-center flex gap-2 px-2 py-3 bg-cyan-200 opacity-90 rounded-2xl">
-                        <img className="h-12" src={Visibility} alt="" />
-                        <div>
-                            <div>2.84 km</div>
-                            <div>Visibility</div>
-                        </div>
-                    </div>
-                    <div className="w-5/11 text-center flex gap-2 px-2 py-3 bg-cyan-200 opacity-90 rounded-2xl">
-                        <img className="h-12" src={Speedometer} alt="" />
-                        <div>
-                            <div>1013 hPa</div>
-                            <div>Pressure</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    )
-}
+        <div className='flex flex-col h-screen w-10/10 lg:w-5/10 bg-linear-to-b from-pink-500 via-cyan-400 to-green-200 p-6 rounded-3xl'>
 
-export default weather
+            <Navbar
+                city={city}
+                setCity={setCity}
+                onSearch={handleSearch}
+            />
+            {loading && <div className="flex h-full justify-center items-center"><p className="text-3xl">Loading...</p></div>}
+
+            {error && (
+                <p className="flex h-full justify-center items-center text-red-600 text-3xl font-semibold">
+                    {error}
+                </p>
+            )}
+            {!loading && !error && weather && (
+                <div className="w-10/10 h-full flex flex-col justify-between">
+                    <Main
+                        temperature={(weather.main.temp - 273.15).toFixed(2)}
+                        city={weather.name}
+                        description={weather.weather[0].main}
+                    />
+
+                    <Footer
+                        humidity={weather.main.humidity}
+                        wind_speed={weather.wind.speed}
+                        visibility={weather.visibility / 1000}
+                        pressure={weather.main.pressure}
+                    />
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default Weather;
